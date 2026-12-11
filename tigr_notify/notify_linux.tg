@@ -1,0 +1,75 @@
+"""Linux desktop notifications via notify-send (libnotify).
+
+Spawns notify-send to show a desktop notification on GNOME, KDE, XFCE and any
+other desktop that provides a libnotify-compatible notification daemon. Uses
+posix_spawn_process from tigr-posix to start the child without a shell.
+
+    from tigr_notify.notify_linux import notify, notify_ex
+
+    notify("Build finished", "All tests passed.")
+    notify_ex("Warning", "Disk almost full.", icon="warning", timeout_ms=8000)
+
+icon values:
+    "info"      maps to --urgency=normal (the default)
+    "warning"   maps to --urgency=normal (shown differently on some desktops)
+    "error"     maps to --urgency=critical
+
+timeout_ms: passed as --expire-time, capped at INT_MAX. The notification
+daemon may ignore it.
+
+Both calls are fire-and-forget: the child is detached and not waited on.
+If notify-send is not installed or the daemon is unavailable the call returns
+without an error.
+
+Requires: tigr-posix (`daomai install tigr-posix`).
+Build with `daomai build --target linux-x64`.
+"""
+
+from posix_const import *
+from posix import *
+from posix_proc import PosixSpawn, PosixSpawned, posix_spawn_process
+
+# helpers --------------------------------------------------------------------
+
+def _urgency(icon: str) -> str:
+    """Map an icon name to a notify-send urgency string."""
+    if icon == "error":
+        return "critical"
+    return "normal"
+
+
+def _cap_timeout(ms: int) -> int:
+    """Clamp timeout_ms to a valid range for notify-send --expire-time (ms, non-negative)."""
+    if ms < 0:
+        return 0
+    # notify-send takes a signed 32-bit integer
+    if ms > 2147483647:
+        return 2147483647
+    return ms
+
+
+# public API -----------------------------------------------------------------
+
+def notify_ex(title: str, body: str, icon: str = "info", timeout_ms: int = 5000) -> None:
+    """Show a desktop notification via notify-send.
+
+    icon: "info", "warning" or "error".
+    timeout_ms: display duration passed to --expire-time (the daemon may
+    ignore it). Use 0 for the daemon default.
+    Fire-and-forget: returns immediately. Failures are silently ignored.
+    """
+    urgency: str = _urgency(icon)
+    expire: str = str(_cap_timeout(timeout_ms))
+    spec: PosixSpawn = PosixSpawn("/usr/bin/notify-send")
+    spec.argv = ["notify-send", title, body, "--urgency=" + urgency, "--expire-time=" + expire]
+    spec.new_session = True
+    posix_spawn_process(spec)
+
+
+def notify(title: str, body: str) -> None:
+    """Show a desktop notification with default icon and 5-second timeout.
+
+    Equivalent to notify_ex(title, body, icon="info", timeout_ms=5000).
+    Fire-and-forget; failures are silently ignored.
+    """
+    notify_ex(title, body, "info", 5000)

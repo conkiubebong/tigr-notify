@@ -1,0 +1,23 @@
+"""tigr-notify: desktop notifications for Tigr.
+
+Shows a toast/balloon notification on Windows and a libnotify popup on Linux.
+Import the platform adapter that matches your build target:
+
+    import tigr_notify.notify_win as notify    # daomai build (Windows x64)
+    import tigr_notify.notify_linux as notify  # daomai build --target linux-x64
+
+Both adapters expose the same two functions:
+
+    notify.notify("Title", "Hello from Tigr")
+    notify.notify_ex("Title", "Body", icon="warning", timeout_ms=8000)
+
+icon values recognised by notify_linux: "info", "warning", "error".
+On Windows the icon argument is accepted but ignored; the system chooses the
+icon from the app identity.
+
+The call is fire-and-forget: it returns as soon as the notification is
+dispatched. Neither adapter raises on failure; a missing back-end (no
+notify-send, no shell32) is silently ignored.
+"""
+
+VERSION: str = "0.1.0"

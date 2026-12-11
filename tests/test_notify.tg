@@ -1,0 +1,104 @@
+# test_notify.tg - unit tests for tigr_notify Windows helpers.
+#
+# Tests the pure string-building logic (_escape_ps, _build_ps_command) without
+# invoking the Windows API, so the tests run on any host with daomai run.
+#
+# Run from the tigr-notify checkout:
+#   daomai run tests\test_notify.tg
+#
+# The tests do NOT show real notifications (no ShellExecuteW call) and do NOT
+# test the Linux notify-send path.
+
+from tigr_notify.notify_win import _escape_ps, _build_ps_command
+
+ok: bool = True
+
+# --- _escape_ps: plain text passes through unchanged -----------------------
+
+r1: str = _escape_ps("hello world")
+if r1 != "hello world":
+    print("FAIL _escape_ps plain: got '" + r1 + "'")
+    ok = False
+
+# --- _escape_ps: empty string ----------------------------------------------
+
+r2: str = _escape_ps("")
+if r2 != "":
+    print("FAIL _escape_ps empty: got '" + r2 + "'")
+    ok = False
+
+# --- _escape_ps: single quote is doubled -----------------------------------
+
+r3: str = _escape_ps("it's a test")
+if r3 != "it''s a test":
+    print("FAIL _escape_ps single-quote: got '" + r3 + "'")
+    ok = False
+
+# --- _escape_ps: multiple single quotes ------------------------------------
+
+r4: str = _escape_ps("'hello'")
+if r4 != "''hello''":
+    print("FAIL _escape_ps surrounding quotes: got '" + r4 + "'")
+    ok = False
+
+# --- _escape_ps: double quotes are NOT escaped (not needed in PS '...') ---
+
+r5: str = _escape_ps('say "hello"')
+if r5 != 'say "hello"':
+    print("FAIL _escape_ps double-quote: got '" + r5 + "'")
+    ok = False
+
+# --- _escape_ps: backslash passes through ----------------------------------
+
+r6: str = _escape_ps("C:\\Users\\test")
+if r6 != "C:\\Users\\test":
+    print("FAIL _escape_ps backslash: got '" + r6 + "'")
+    ok = False
+
+# --- _build_ps_command: result starts with PowerShell flags ----------------
+
+cmd1: str = _build_ps_command("Title", "Body")
+if not cmd1.startswith("-NoProfile -WindowStyle Hidden -NonInteractive -Command"):
+    print("FAIL _build_ps_command prefix: got '" + cmd1[0:60] + "'")
+    ok = False
+
+# --- _build_ps_command: title and body appear in the script ----------------
+
+cmd2: str = _build_ps_command("My Title", "My Body")
+if cmd2.find("My Title") < 0:
+    print("FAIL _build_ps_command title missing")
+    ok = False
+if cmd2.find("My Body") < 0:
+    print("FAIL _build_ps_command body missing")
+    ok = False
+
+# --- _build_ps_command: single-quote escaping applied in output ------------
+
+cmd3: str = _build_ps_command("It's", "Done")
+if cmd3.find("It''s") < 0:
+    print("FAIL _build_ps_command quote escaping in title: got '" + cmd3 + "'")
+    ok = False
+
+cmd4: str = _build_ps_command("Done", "It's ready")
+if cmd4.find("It''s ready") < 0:
+    print("FAIL _build_ps_command quote escaping in body")
+    ok = False
+
+# --- _build_ps_command: WinRT type names present ---------------------------
+
+cmd5: str = _build_ps_command("T", "B")
+if cmd5.find("Windows.UI.Notifications") < 0:
+    print("FAIL _build_ps_command missing WinRT type name")
+    ok = False
+if cmd5.find("ToastNotificationManager") < 0:
+    print("FAIL _build_ps_command missing ToastNotificationManager")
+    ok = False
+
+# --- _build_ps_command: AUMID present --------------------------------------
+
+if cmd5.find("1AC14E77-02E7-4E5D-B744-2EB1AE5198B7") < 0:
+    print("FAIL _build_ps_command missing AUMID")
+    ok = False
+
+assert ok
+print("ALL OK: True")

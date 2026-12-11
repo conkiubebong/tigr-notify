@@ -1,0 +1,101 @@
+"""Windows desktop notifications via PowerShell WinRT toast.
+
+Spawns powershell.exe with SW_HIDE to show a Windows 10/11 toast notification
+through the WinRT Windows.UI.Notifications API. No COM setup required in the
+Tigr program: the PowerShell process performs all COM/WinRT initialisation.
+
+    from tigr_notify.notify_win import notify, notify_ex
+
+    notify("Build finished", "All tests passed.")
+    notify_ex("Warning", "Disk almost full.", icon="warning", timeout_ms=8000)
+
+The icon argument is accepted for API compatibility with notify_linux but is
+ignored: Windows toast apps display their own icon (the PowerShell icon in this
+case). Both calls are fire-and-forget; ShellExecuteW returns before the
+notification appears and any failure is silently ignored.
+
+Requires: Windows x64, shell32.dll, PowerShell (available on all supported
+Windows versions). Build with `daomai build`; `daomai run` cannot call shell32.
+"""
+
+from win32.text import wide
+
+# shell32.dll ----------------------------------------------------------------
+
+@extern("C", dll="shell32.dll")
+def ShellExecuteW(hwnd: int, op: list[u16], file: list[u16], params: list[u16], directory: int, show: i32) -> int:
+    pass
+
+SW_HIDE: int = 0
+
+# helpers --------------------------------------------------------------------
+
+def _escape_ps(text: str) -> str:
+    """Escape `text` for embedding in a PowerShell single-quoted string.
+
+    PowerShell rule: a literal single quote inside '...' is written as ''.
+    No other character needs escaping inside single quotes.
+    """
+    out: list[str] = []
+    for ch in text:
+        if ch == "'":
+            out.append("''")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _build_ps_command(title: str, body: str) -> str:
+    """Return the full PowerShell -Command value for a WinRT toast notification.
+
+    The script loads the Windows.UI.Notifications WinRT type, fills a
+    ToastText02 template (title + body), and shows it via
+    ToastNotificationManager. The AUMID used is PowerShell's own so Windows
+    knows which app icon to show.
+    """
+    t: str = _escape_ps(title)
+    b: str = _escape_ps(body)
+    # AUMID for powershell.exe -- stable across Windows 10/11.
+    aumid: str = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe"
+    ps: str = (
+        "[Windows.UI.Notifications.ToastNotificationManager,"
+        "Windows.UI.Notifications,ContentType=WindowsRuntime]|Out-Null;"
+        "[Windows.Data.Xml.Dom.XmlDocument,"
+        "Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime]|Out-Null;"
+        "$_t=[Windows.UI.Notifications.ToastTemplateType]::ToastText02;"
+        "$_x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent($_t);"
+        "$_n=$_x.GetElementsByTagName('text');"
+        "$_n[0].InnerText='" + t + "';"
+        "$_n[1].InnerText='" + b + "';"
+        "$_a=[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('" + aumid + "');"
+        "$_a.Show([Windows.UI.Notifications.ToastNotification]::new($_x))"
+    )
+    return "-NoProfile -WindowStyle Hidden -NonInteractive -Command \"" + ps + "\""
+
+
+# public API -----------------------------------------------------------------
+
+def notify_ex(title: str, body: str, icon: str = "info", timeout_ms: int = 5000) -> None:
+    """Show a desktop notification.
+
+    icon: "info", "warning" or "error" -- accepted for API compatibility with
+    notify_linux but ignored on Windows (the app icon is used instead).
+    timeout_ms: accepted for API compatibility but ignored; Windows controls
+    toast duration (short ~5 s or long ~25 s) independently of the app.
+
+    Fire-and-forget: returns immediately. Failures are silently ignored.
+    """
+    cmd: str = _build_ps_command(title, body)
+    op: list[u16] = wide("open")
+    prog: list[u16] = wide("powershell.exe")
+    params: list[u16] = wide(cmd)
+    ShellExecuteW(0, op, prog, params, 0, i32(SW_HIDE))
+
+
+def notify(title: str, body: str) -> None:
+    """Show a desktop notification with default icon and timeout.
+
+    Equivalent to notify_ex(title, body, icon="info", timeout_ms=5000).
+    Fire-and-forget; failures are silently ignored.
+    """
+    notify_ex(title, body, "info", 5000)
