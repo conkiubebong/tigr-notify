@@ -1,0 +1,12 @@
+"""tigr-notify: the portable part of the module.
+
+The notification functions live in one file per operating system; import the one that matches
+the build target:
+
+    import tigr_notify.notify_win as notify    # daomai build (Windows x64)
+    import tigr_notify.notify_linux as notify  # daomai build --target linux-x64
+
+This package re-exports only VERSION.
+"""
+
+from tigr_notify import VERSION
