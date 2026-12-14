@@ -20,7 +20,8 @@ Distribution `tigr-notify` exposes:
 | `tigr_notify/__init__.tg` | Package description and `VERSION` |
 | `tigr_notify/notify_win.tg` | Windows adapter: `ShellExecuteW` to a PowerShell WinRT toast |
 | `tigr_notify/notify_linux.tg` | Linux adapter: `posix_spawn_process` to `notify-send` |
-| `tests/` | Test of the Windows string helpers, run by `tests/run_tests.ps1` |
+| `tigr_notify/_linux_argv.tg` | Internal: the `notify-send` argument list |
+| `tests/` | Test of the PowerShell command line and the `notify-send` arguments, run by `tests/run_tests.ps1` |
 
 ## Dependencies
 

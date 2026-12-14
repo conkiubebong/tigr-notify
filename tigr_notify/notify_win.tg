@@ -30,19 +30,36 @@ SW_HIDE: int = 0
 
 # helpers --------------------------------------------------------------------
 
-def _escape_ps(text: str) -> str:
-    """Escape `text` for embedding in a PowerShell single-quoted string.
+_BASE64: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
-    PowerShell rule: a literal single quote inside '...' is written as ''.
-    No other character needs escaping inside single quotes.
-    """
+
+def _base64_utf8(text: str) -> str:
+    """Base64 of the UTF-8 bytes of `text`."""
+    raw: list[u8] = text.encode_utf8z()
+    size: int = len(raw) - 1  # without the terminator
     out: list[str] = []
-    for ch in text:
-        if ch == "'":
-            out.append("''")
-        else:
-            out.append(ch)
+    for i in range(0, size, 3):
+        left: int = size - i
+        n: int = int(raw[i]) * 65536
+        if left > 1:
+            n += int(raw[i + 1]) * 256
+        if left > 2:
+            n += int(raw[i + 2])
+        out.append(_BASE64[n // 262144])
+        out.append(_BASE64[(n // 4096) % 64])
+        out.append(_BASE64[(n // 64) % 64] if left > 1 else "=")
+        out.append(_BASE64[n % 64] if left > 2 else "=")
     return "".join(out)
+
+
+def _ps_text(text: str) -> str:
+    """A PowerShell expression whose value is `text`.
+
+    The text is never part of the script: it travels as base64, whose characters
+    cannot end the literal or the command line. Do not replace this with quoting;
+    PowerShell also accepts U+2018..U+201B as single quotes.
+    """
+    return "[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + _base64_utf8(text) + "'))"
 
 
 def _build_ps_command(title: str, body: str) -> str:
@@ -53,8 +70,8 @@ def _build_ps_command(title: str, body: str) -> str:
     ToastNotificationManager. The AUMID used is PowerShell's own so Windows
     knows which app icon to show.
     """
-    t: str = _escape_ps(title)
-    b: str = _escape_ps(body)
+    t: str = _ps_text(title)
+    b: str = _ps_text(body)
     # AUMID for powershell.exe -- stable across Windows 10/11.
     aumid: str = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe"
     ps: str = (
@@ -65,8 +82,8 @@ def _build_ps_command(title: str, body: str) -> str:
         "$_t=[Windows.UI.Notifications.ToastTemplateType]::ToastText02;"
         "$_x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent($_t);"
         "$_n=$_x.GetElementsByTagName('text');"
-        "$_n[0].InnerText='" + t + "';"
-        "$_n[1].InnerText='" + b + "';"
+        "$_n.Item(0).AppendChild($_x.CreateTextNode(" + t + "))|Out-Null;"
+        "$_n.Item(1).AppendChild($_x.CreateTextNode(" + b + "))|Out-Null;"
         "$_a=[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('" + aumid + "');"
         "$_a.Show([Windows.UI.Notifications.ToastNotification]::new($_x))"
     )

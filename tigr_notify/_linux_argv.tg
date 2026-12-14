@@ -1,0 +1,12 @@
+"""The notify-send argument list used by notify_linux (internal).
+
+Kept apart from notify_linux so that it can be tested without tigr-posix.
+"""
+
+
+def notify_send_argv(title: str, body: str, urgency: str, expire: str) -> list[str]:
+    """The notify-send argument list.
+
+    "--" ends the options, so a title or body that starts with "-" stays text.
+    """
+    return ["notify-send", "--urgency=" + urgency, "--expire-time=" + expire, "--", title, body]

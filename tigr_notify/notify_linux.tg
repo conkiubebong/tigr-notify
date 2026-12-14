@@ -28,6 +28,7 @@ Build with `daomai build --target linux-x64`.
 from posix_const import *
 from posix import *
 from posix_proc import PosixSpawn, PosixSpawned, posix_spawn_process
+from tigr_notify._linux_argv import notify_send_argv
 
 # helpers --------------------------------------------------------------------
 
@@ -61,7 +62,7 @@ def notify_ex(title: str, body: str, icon: str = "info", timeout_ms: int = 5000)
     urgency: str = _urgency(icon)
     expire: str = str(_cap_timeout(timeout_ms))
     spec: PosixSpawn = PosixSpawn("/usr/bin/notify-send")
-    spec.argv = ["notify-send", title, body, "--urgency=" + urgency, "--expire-time=" + expire]
+    spec.argv = notify_send_argv(title, body, urgency, expire)
     spec.new_session = True
     posix_spawn_process(spec)
 

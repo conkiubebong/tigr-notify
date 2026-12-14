@@ -1,104 +1,114 @@
-# test_notify.tg - unit tests for tigr_notify Windows helpers.
+# test_notify.tg - unit tests for the command lines tigr_notify builds.
 #
-# Tests the pure string-building logic (_escape_ps, _build_ps_command) without
-# invoking the Windows API, so the tests run on any host with daomai run.
+# Tests the pure logic (_build_ps_command, notify_send_argv) without starting any
+# program, so the tests run on any host with daomai run and need no tigr-posix.
 #
 # Run from the tigr-notify checkout:
-#   daomai run tests\test_notify.tg
+#   daomai run --path . --path modules/tigr-win32 tests/test_notify.tg
 #
-# The tests do NOT show real notifications (no ShellExecuteW call) and do NOT
-# test the Linux notify-send path.
+# The tests do NOT show real notifications.
 
-from tigr_notify.notify_win import _escape_ps, _build_ps_command
+from tigr_notify.notify_win import _build_ps_command
+from tigr_notify._linux_argv import notify_send_argv
 
 ok: bool = True
 
-# --- _escape_ps: plain text passes through unchanged -----------------------
+MARK: str = "FromBase64String('"
+BASE64: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
 
-r1: str = _escape_ps("hello world")
-if r1 != "hello world":
-    print("FAIL _escape_ps plain: got '" + r1 + "'")
+
+def skeleton(cmd: str) -> str:
+    """`cmd` with the contents of every base64 literal removed; "?" if one holds anything else."""
+    parts: list[str] = cmd.split(MARK)
+    out: list[str] = [parts[0]]
+    for i in range(1, len(parts)):
+        end: int = parts[i].find("'")
+        if end < 0:
+            return "?"
+        for ch in parts[i][0:end]:
+            if BASE64.find(ch) < 0:
+                return "?"
+        out.append(parts[i][end:len(parts[i])])
+    return MARK.join(out)
+
+
+# --- the script does not depend on the text (no injection) ------------------
+
+plain: str = skeleton(_build_ps_command("a", "b"))
+
+# U+2018..U+201B are single quotes to PowerShell, just like U+0027.
+hostile: list[str] = [
+    "x" + chr(8216) + ";calc;#",
+    "x" + chr(8217) + ";calc;#",
+    "x" + chr(8218) + ";calc;#",
+    "x" + chr(8219) + ";calc;#",
+    "x';calc;#",
+    "x\";calc;#",
+    "x\\\" -EncodedCommand AAAA",
+    "$(calc) `calc`",
+    "line1\r\nline2",
+]
+
+for text in hostile:
+    if skeleton(_build_ps_command(text, "b")) != plain:
+        print("FAIL title changes the script: " + repr(text))
+        ok = False
+    if skeleton(_build_ps_command("a", text)) != plain:
+        print("FAIL body changes the script: " + repr(text))
+        ok = False
+
+# --- the text arrives unchanged, as base64 of its UTF-8 bytes ---------------
+
+def expect(title: str, body: str, t64: str, b64: str) -> bool:
+    cmd: str = _build_ps_command(title, body)
+    first: int = cmd.find("$_n.Item(0).AppendChild($_x.CreateTextNode([Text.Encoding]::UTF8.GetString([Convert]::" + MARK + t64 + "'))))|Out-Null;")
+    second: int = cmd.find("$_n.Item(1).AppendChild($_x.CreateTextNode([Text.Encoding]::UTF8.GetString([Convert]::" + MARK + b64 + "'))))|Out-Null;")
+    if first < 0 or second < 0:
+        print("FAIL text not carried as base64: " + repr(title) + " / " + repr(body))
+        return False
+    return True
+
+
+# the second body is "h", U+00E9, U+2019, U+1F600
+if not expect("It's", "h" + chr(233) + chr(8217) + chr(128512), "SXQncw==", "aMOp4oCZ8J+YgA=="):
+    ok = False
+# every padding length, and empty text
+if not expect("a", "ab", "YQ==", "YWI="):
+    ok = False
+if not expect("abc", "", "YWJj", ""):
     ok = False
 
-# --- _escape_ps: empty string ----------------------------------------------
+# --- the script fills the toast in a way that works -------------------------
 
-r2: str = _escape_ps("")
-if r2 != "":
-    print("FAIL _escape_ps empty: got '" + r2 + "'")
+# PowerShell cannot set InnerText on these WinRT elements (the toast stayed blank).
+if _build_ps_command("a", "b").find("InnerText") >= 0:
+    print("FAIL _build_ps_command uses InnerText, which leaves the toast blank")
     ok = False
 
-# --- _escape_ps: single quote is doubled -----------------------------------
-
-r3: str = _escape_ps("it's a test")
-if r3 != "it''s a test":
-    print("FAIL _escape_ps single-quote: got '" + r3 + "'")
-    ok = False
-
-# --- _escape_ps: multiple single quotes ------------------------------------
-
-r4: str = _escape_ps("'hello'")
-if r4 != "''hello''":
-    print("FAIL _escape_ps surrounding quotes: got '" + r4 + "'")
-    ok = False
-
-# --- _escape_ps: double quotes are NOT escaped (not needed in PS '...') ---
-
-r5: str = _escape_ps('say "hello"')
-if r5 != 'say "hello"':
-    print("FAIL _escape_ps double-quote: got '" + r5 + "'")
-    ok = False
-
-# --- _escape_ps: backslash passes through ----------------------------------
-
-r6: str = _escape_ps("C:\\Users\\test")
-if r6 != "C:\\Users\\test":
-    print("FAIL _escape_ps backslash: got '" + r6 + "'")
-    ok = False
-
-# --- _build_ps_command: result starts with PowerShell flags ----------------
+# --- _build_ps_command: fixed parts of the command line ---------------------
 
 cmd1: str = _build_ps_command("Title", "Body")
 if not cmd1.startswith("-NoProfile -WindowStyle Hidden -NonInteractive -Command"):
     print("FAIL _build_ps_command prefix: got '" + cmd1[0:60] + "'")
     ok = False
-
-# --- _build_ps_command: title and body appear in the script ----------------
-
-cmd2: str = _build_ps_command("My Title", "My Body")
-if cmd2.find("My Title") < 0:
-    print("FAIL _build_ps_command title missing")
-    ok = False
-if cmd2.find("My Body") < 0:
-    print("FAIL _build_ps_command body missing")
-    ok = False
-
-# --- _build_ps_command: single-quote escaping applied in output ------------
-
-cmd3: str = _build_ps_command("It's", "Done")
-if cmd3.find("It''s") < 0:
-    print("FAIL _build_ps_command quote escaping in title: got '" + cmd3 + "'")
-    ok = False
-
-cmd4: str = _build_ps_command("Done", "It's ready")
-if cmd4.find("It''s ready") < 0:
-    print("FAIL _build_ps_command quote escaping in body")
-    ok = False
-
-# --- _build_ps_command: WinRT type names present ---------------------------
-
-cmd5: str = _build_ps_command("T", "B")
-if cmd5.find("Windows.UI.Notifications") < 0:
+if cmd1.find("Windows.UI.Notifications") < 0:
     print("FAIL _build_ps_command missing WinRT type name")
     ok = False
-if cmd5.find("ToastNotificationManager") < 0:
+if cmd1.find("ToastNotificationManager") < 0:
     print("FAIL _build_ps_command missing ToastNotificationManager")
     ok = False
-
-# --- _build_ps_command: AUMID present --------------------------------------
-
-if cmd5.find("1AC14E77-02E7-4E5D-B744-2EB1AE5198B7") < 0:
+if cmd1.find("1AC14E77-02E7-4E5D-B744-2EB1AE5198B7") < 0:
     print("FAIL _build_ps_command missing AUMID")
     ok = False
+
+# --- notify-send: title and body are never read as options ------------------
+
+for text in ["plain", "-u", "--help", "--urgency=low", "--", ""]:
+    argv: list[str] = notify_send_argv(text, text + "!", "critical", "7")
+    expected: list[str] = ["notify-send", "--urgency=critical", "--expire-time=7", "--", text, text + "!"]
+    if argv != expected:
+        print("FAIL notify_send_argv " + repr(text) + ": got " + repr(argv))
+        ok = False
 
 assert ok
 print("ALL OK: True")

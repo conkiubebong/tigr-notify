@@ -15,8 +15,10 @@ Each call starts `/usr/bin/notify-send` directly, without a shell and without a 
 session:
 
 ```text
-notify-send <title> <body> --urgency=<normal|critical> --expire-time=<timeout_ms>
+notify-send --urgency=<normal|critical> --expire-time=<timeout_ms> -- <title> <body>
 ```
+
+The `--` ends the options, so a title or body that starts with `-` is shown as text.
 
 If `notify-send` is missing or cannot be started, the call returns without an error.
 
@@ -28,6 +30,5 @@ the notification does not expire.
 
 ## Limits
 
-- No `--` separator is passed, so `notify-send` may read a title or body that starts with `-` as an option.
 - The module does not wait for the `notify-send` process. A long-running program keeps one finished
   (zombie) process entry per call until it exits.

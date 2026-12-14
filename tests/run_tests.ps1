@@ -7,8 +7,8 @@
 #   - DaoMai 0.2.4 at e:\github\Tigr\work\release\v0.2.4\payload\daomai.exe
 #     (or on PATH as daomai)
 #   - tigr-win32 installed under modules/ (daomai install tigr-win32) for the
-#     Windows notify test; test_notify.tg only imports the pure string helpers,
-#     so it also runs without win32 available.
+#     Windows notify test; test_notify.tg only imports the pure helpers, so it
+#     needs neither tigr-posix nor a notification daemon.
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot | Split-Path -Parent
@@ -41,7 +41,7 @@ try {
         & $Daomai install tigr-win32
         if ($LASTEXITCODE -ne 0) { throw 'install tigr-win32 failed' }
     }
-    Invoke-Test "test_notify (string helpers)" "tests\test_notify.tg"
+    Invoke-Test "test_notify (command lines)" "tests\test_notify.tg"
 } finally {
     Pop-Location
 }

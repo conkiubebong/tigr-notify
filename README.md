@@ -25,9 +25,6 @@ notify.notify("Build finished", "All tests passed.")
 daomai build -o main.exe main.tg
 ```
 
-**Windows: do not pass untrusted text.** A typographic quote such as U+2019 in the title or body is not
-escaped and lets the text run PowerShell commands. See [Windows](notify/docs/platforms/windows.md#text-escaping).
-
 ## Imports
 
 | Import | Contents | Documentation |
