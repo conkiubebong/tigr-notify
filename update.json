@@ -1,11 +1,23 @@
 {
   "name": "tigr_notify",
   "description": "Desktop notifications for Tigr: Windows toast and Linux libnotify.",
-  "latest": "",
-  "versions": {},
+  "latest": "v0.1.0",
+  "versions": {
+    "v0.1.0": {
+      "url": "https://github.com/conkiubebong/tigr_notify/releases/download/v0.1.0/tigr_notify-v0.1.0.zip",
+      "sha256": "242bf1cb7411fb41206009a2e4d298754d528cf7f78a92cec2e725a894422075",
+      "date": "2026-12-15",
+      "dependencies": {
+        "tigr_posix": "v0.1.0",
+        "tigr_win32": "v0.2.0"
+      }
+    }
+  },
   "imports": [
     "notify",
     "tigr_notify"
   ],
-  "verified_targets": []
+  "verified_targets": [
+    "windows-x64"
+  ]
 }
