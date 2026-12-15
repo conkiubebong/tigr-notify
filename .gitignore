@@ -5,3 +5,4 @@ __tgcache__/
 *.zip
 modules/
 tigr.modules.lock
+modules-replaced/
