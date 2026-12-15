@@ -1,4 +1,4 @@
-"""tigr-notify: desktop notifications for Tigr.
+"""tigr_notify: desktop notifications for Tigr.
 
 Shows a toast/balloon notification on Windows and a libnotify popup on Linux.
 Import the platform adapter that matches your build target:

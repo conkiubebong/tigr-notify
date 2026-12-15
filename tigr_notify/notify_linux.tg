@@ -2,7 +2,7 @@
 
 Spawns notify-send to show a desktop notification on GNOME, KDE, XFCE and any
 other desktop that provides a libnotify-compatible notification daemon. Uses
-posix_spawn_process from tigr-posix to start the child without a shell.
+posix_spawn_process from tigr_posix to start the child without a shell.
 
     from tigr_notify.notify_linux import notify, notify_ex
 
@@ -21,7 +21,7 @@ Both calls are fire-and-forget: the child is detached and not waited on.
 If notify-send is not installed or the daemon is unavailable the call returns
 without an error.
 
-Requires: tigr-posix (`daomai install tigr-posix`).
+Requires: tigr_posix (`daomai install tigr_posix`).
 Build with `daomai build --target linux-x64`.
 """
 

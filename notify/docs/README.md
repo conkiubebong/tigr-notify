@@ -1,4 +1,4 @@
-# tigr-notify documentation
+# tigr_notify documentation
 
 | Page | Read it to |
 |---|---|

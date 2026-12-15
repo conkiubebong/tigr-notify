@@ -1,4 +1,4 @@
-"""tigr-notify: the portable part of the module.
+"""tigr_notify: the portable part of the module.
 
 The notification functions live in one file per operating system; import the one that matches
 the build target:

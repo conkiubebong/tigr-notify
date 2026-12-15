@@ -1,9 +1,10 @@
 {
-  "name": "tigr-notify",
+  "name": "tigr_notify",
   "description": "Desktop notifications for Tigr: Windows toast and Linux libnotify.",
   "latest": "",
   "versions": {},
   "imports": [
+    "notify",
     "tigr_notify"
   ],
   "verified_targets": []

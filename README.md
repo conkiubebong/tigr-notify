@@ -1,4 +1,4 @@
-# tigr-notify
+# tigr_notify
 
 Desktop notifications for Tigr programs: Windows toast notifications through PowerShell, and Linux
 notifications through `notify-send`. A call starts the helper program and returns without waiting for it.
@@ -6,10 +6,10 @@ notifications through `notify-send`. A call starts the helper program and return
 ## Install
 
 ```sh
-daomai install tigr-notify
+daomai install tigr_notify
 ```
 
-The Windows adapter also needs `tigr-win32`, the Linux adapter `tigr-posix`.
+The Windows adapter also needs `tigr_win32`, the Linux adapter `tigr_posix`.
 
 ## Example
 

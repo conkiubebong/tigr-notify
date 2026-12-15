@@ -1,9 +1,9 @@
 # Windows
 
-Import `tigr_notify.notify_win`. It needs the `tigr-win32` module.
+Import `tigr_notify.notify_win`. It needs the `tigr_win32` module.
 
 ```sh
-daomai install tigr-win32
+daomai install tigr_win32
 daomai build -o main.exe main.tg
 ```
 

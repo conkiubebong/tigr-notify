@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Distribution `tigr-notify` exposes:
+Distribution `tigr_notify` exposes:
 
 | Import name | Platform | Description |
 |---|---|---|
@@ -25,5 +25,5 @@ Distribution `tigr-notify` exposes:
 
 ## Dependencies
 
-- `tigr-win32` (`notify_win` only)
-- `tigr-posix` (`notify_linux` only)
+- `tigr_win32` (`notify_win` only)
+- `tigr_posix` (`notify_linux` only)

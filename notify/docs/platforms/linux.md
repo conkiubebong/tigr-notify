@@ -1,11 +1,11 @@
 # Linux
 
-Import `tigr_notify.notify_linux`. It needs the `tigr-posix` module, and `notify-send` at
+Import `tigr_notify.notify_linux`. It needs the `tigr_posix` module, and `notify-send` at
 `/usr/bin/notify-send` (from libnotify) with a running notification daemon. On Debian and Ubuntu the
 package is `libnotify-bin`.
 
 ```sh
-daomai install tigr-posix
+daomai install tigr_posix
 daomai build --target linux-x64 -o main main.tg
 ```
 

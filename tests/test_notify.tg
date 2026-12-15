@@ -1,10 +1,10 @@
 # test_notify.tg - unit tests for the command lines tigr_notify builds.
 #
 # Tests the pure logic (_build_ps_command, notify_send_argv) without starting any
-# program, so the tests run on any host with daomai run and need no tigr-posix.
+# program, so the tests run on any host with daomai run and need no tigr_posix.
 #
-# Run from the tigr-notify checkout:
-#   daomai run --path . --path modules/tigr-win32 tests/test_notify.tg
+# Run from the tigr_notify checkout:
+#   daomai run --path . --path modules/tigr_win32 tests/test_notify.tg
 #
 # The tests do NOT show real notifications.
 

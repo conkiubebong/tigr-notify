@@ -1,6 +1,6 @@
 """The notify-send argument list used by notify_linux (internal).
 
-Kept apart from notify_linux so that it can be tested without tigr-posix.
+Kept apart from notify_linux so that it can be tested without tigr_posix.
 """
 
 
