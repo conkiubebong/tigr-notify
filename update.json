@@ -1,6 +1,10 @@
 {
   "name": "tigr_notify",
   "description": "Desktop notifications for Tigr: Windows toast and Linux libnotify.",
+  "summary": "Desktop notifications: Windows toast through PowerShell and Linux via notify-send; the call starts a helper and returns without waiting.",
+  "domain": "ui-desktop",
+  "use_when": "Use it to show a desktop notification from a Tigr program; for a persistent tray icon use tigr_tray.",
+  "keywords": ["notification", "toast", "notify-send", "libnotify", "desktop", "alert", "popup"],
   "latest": "v0.1.0",
   "versions": {
     "v0.1.0": {
